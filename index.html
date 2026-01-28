@@ -1,0 +1,214 @@
+# mi-aniversario-
+Pa mi Noviecita nivole ps
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuestro amor eterno 🖤</title>
+    <style>
+        :root { --blood: #8b0000; --bright: #ff0000; --paper: #e6d5b8; }
+        body { margin: 0; height: 100vh; background: #000; font-family: 'Garamond', serif; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; touch-action: none; }
+
+        /* NIEBLA REFORZADA */
+        .fog-stage { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+        .mist { 
+            position: absolute; 
+            background: rgba(150, 150, 150, 0.15); 
+            filter: blur(80px); 
+            border-radius: 50%; 
+            animation: drift var(--d) infinite ease-in-out;
+            will-change: transform;
+        }
+        @keyframes drift { 
+            0% { transform: translate(-150%, var(--y)) scale(1); opacity: 0; } 
+            50% { opacity: 0.5; }
+            100% { transform: translate(250%, var(--y2)) scale(2.5); opacity: 0; } 
+        }
+
+        /* FLOR GÓTICA */
+        .flower-viewport { position: relative; width: 350px; height: 350px; display: flex; justify-content: center; align-items: center; z-index: 10; margin-top: 60px; }
+        .flower-center { position: absolute; width: 95px; height: 95px; background: radial-gradient(circle at 35% 35%, #5a0000, #1a0000, #000); border: 2px solid var(--blood); border-radius: 50%; z-index: 100; cursor: pointer; box-shadow: 0 0 45px var(--blood); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+        
+        .petal { position: absolute; background: linear-gradient(to bottom, #7a0000, #2a0000); border: 1.5px solid #1a0000; border-radius: 50% 50% 15% 15% / 80% 80% 20% 20%; transform-origin: bottom center; bottom: 50%; transition: all 0.4s ease; z-index: 10; }
+        .petal.active { filter: brightness(1.8) drop-shadow(0 0 25px var(--bright)); transform: rotate(var(--r)) translateY(-45px) scale(1.2) !important; z-index: 50; }
+        .outer { width: 110px; height: 175px; }
+        .inner { width: 85px; height: 140px; z-index: 20; filter: brightness(1.1); }
+
+        /* CANVAS PARA EL 11 */
+        #confetti-canvas { position: fixed; inset: 0; z-index: 150; pointer-events: none; }
+
+        /* CONTADOR */
+        #timer-container { position: fixed; bottom: 25px; z-index: 100; text-align: center; background: rgba(0,0,0,0.8); padding: 12px 25px; border-radius: 20px; border: 1px solid #444; box-shadow: 0 0 20px rgba(0,0,0,1); }
+        #timer-phrase { color: #aaa; font-size: 0.75rem; margin-bottom: 5px; display: block; font-style: italic; }
+        #timer-numbers { color: #888; font-size: 0.9rem; letter-spacing: 2px; }
+
+        /* CARTA */
+        #letter-btn { position: fixed; top: 25px; right: 25px; font-size: 35px; cursor: pointer; z-index: 200; filter: drop-shadow(0 0 10px var(--blood)); }
+        #letter-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 1000; justify-content: center; align-items: center; }
+        .scroll-content { background: var(--paper); color: #2b1e16; padding: 40px; max-width: 320px; border: 2px solid #b5a489; font-style: italic; position: relative; box-shadow: 0 0 60px #000; }
+        .close-btn { position: absolute; top: 10px; right: 15px; cursor: pointer; color: #8b0000; font-weight: bold; }
+
+        /* MENSAJES FLOTANTES */
+        .pop-msg { position: absolute; background: rgba(0,0,0,0.9); color: #ffbaba; padding: 6px 12px; border: 1px solid var(--blood); z-index: 200; pointer-events: none; font-size: 0.9rem; animation: gothicFloat 2s forwards; }
+        @keyframes gothicFloat { 
+            0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 
+            20% { opacity: 1; } 
+            100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), -200px) rotate(var(--rot)); } 
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+    <div id="letter-btn" onclick="openLetter()">📜</div>
+
+    <div id="letter-modal" onclick="closeLetter()">
+        <div class="scroll-content" onclick="event.stopPropagation()">
+            <span class="close-btn" onclick="closeLetter()">✕</span>
+            <h3 style="text-align: center; color: var(--blood);">Mi Amor,</h3>
+            <p>11 meses han transcurrido desde aquel 27 de febrero que cambió mi destino y la forma de ver las relaciones. Te tengo incrustada en mi corazón y te guardo en las sombras de mi alma. Gracias por ser la luz de mi oscuridad.</p>
+            <p style="text-align: center; font-weight: bold;">Felices 11 meses, te seguiré amando sin fin. 🖤</p>
+            <p style="text-align: right;">— Un chico que te ama con el alma 🖤</p>
+        </div>
+    </div>
+
+    <div class="fog-stage" id="mistLayer"></div>
+    <div class="flower-viewport" id="flower"></div>
+    
+    <div id="timer-container">
+        <span id="timer-phrase">Amarnos hasta que la muerte nos una de verdad...</span>
+        <div id="timer-numbers">Calculando...</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        const flower = document.getElementById('flower');
+        let particles = [];
+        const phrases = ['Eres mi todo 🖤', 'Amor de mi vida 🦇', 'Mi reina 🌑', 'Te amo 🩸', 'Mi pacto 🕯️', 'Te adoro 🥀'];
+
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Generar Niebla Densa
+        const mistLayer = document.getElementById('mistLayer');
+        for(let i=0; i<18; i++) {
+            const m = document.createElement('div');
+            m.className = 'mist';
+            const size = 250 + Math.random()*300;
+            m.style.width = size + 'px'; m.style.height = size + 'px';
+            m.style.setProperty('--y', (Math.random()*100) + '%');
+            m.style.setProperty('--y2', (Math.random()*100) + '%');
+            m.style.setProperty('--d', (10 + Math.random()*15) + 's');
+            m.style.animationDelay = -Math.random()*20 + 's';
+            mistLayer.appendChild(m);
+        }
+
+        // Crear Pétalos
+        function createPetals(count, className, offset) {
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                const r = (i * (360/count)) + offset;
+                p.className = `petal ${className}`;
+                p.style.setProperty('--r', r + 'deg');
+                p.style.transform = `rotate(${r}deg)`;
+                p.onclick = (e) => {
+                    p.classList.add('active');
+                    showMsg(e, phrases[i % phrases.length]);
+                    setTimeout(() => p.classList.remove('active'), 800);
+                };
+                flower.appendChild(p);
+            }
+        }
+        createPetals(8, 'outer', 0);
+        createPetals(6, 'inner', 30);
+
+        const center = document.createElement('div');
+        center.className = 'flower-center';
+        center.onclick = spawnEleven;
+        flower.appendChild(center);
+
+        function showMsg(e, txt) {
+            const m = document.createElement('div');
+            m.className = 'pop-msg';
+            m.innerText = txt;
+            m.style.left = e.clientX + 'px';
+            m.style.top = e.clientY + 'px';
+            m.style.setProperty('--tx', (Math.random()*60-30) + 'px');
+            m.style.setProperty('--rot', (Math.random()*40-20) + 'deg');
+            document.body.appendChild(m);
+            setTimeout(() => m.remove(), 2000);
+        }
+
+        // El "11" arriba
+        function spawnEleven() {
+            particles = [];
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2 - 150; 
+            for(let i=0; i<85; i++) {
+                particles.push(new Particle(centerX - 35, centerY - 60 + (i * 1.5), '#8b0000'));
+                particles.push(new Particle(centerX + 35, centerY - 60 + (i * 1.5), '#ff0000'));
+            }
+            animate();
+        }
+
+        class Particle {
+            constructor(tx, ty, color) {
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2;
+                this.tx = tx; this.ty = ty;
+                this.color = color;
+                this.vx = (Math.random() - 0.5) * 30;
+                this.vy = (Math.random() - 0.5) * 30;
+                this.alpha = 1;
+                this.phase = 'explode';
+                this.size = Math.random() * 4 + 2;
+            }
+            update() {
+                if(this.phase === 'explode') {
+                    this.x += this.vx; this.y += this.vy;
+                    this.vx *= 0.85; this.vy *= 0.85;
+                    if(Math.abs(this.vx) < 0.5) this.phase = 'form';
+                } else if(this.phase === 'form') {
+                    this.x += (this.tx - this.x) * 0.12;
+                    this.y += (this.ty - this.y) * 0.12;
+                    setTimeout(() => this.phase = 'fade', 2200);
+                } else {
+                    this.y += 1; this.alpha -= 0.01;
+                }
+            }
+            draw() {
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                p.update(); p.draw();
+                if(p.alpha <= 0) particles.splice(i, 1);
+            });
+            if(particles.length > 0) requestAnimationFrame(animate);
+        }
+
+        // Contador exacto
+        const startDate = new Date('2025-02-27T20:32:00'); 
+        setInterval(() => {
+            const diff = new Date() - startDate;
+            const d = Math.floor(diff / 86400000);
+            const h = Math.floor((diff / 3600000) % 24);
+            const m = Math.floor((diff / 60000) % 60);
+            const s = Math.floor((diff / 1000) % 60);
+            document.getElementById('timer-numbers').innerText = `${d}D : ${h}H : ${m}M : ${s}S`;
+        }, 1000);
+
+        function openLetter() { document.getElementById('letter-modal').style.display = 'flex'; }
+        function closeLetter() { document.getElementById('letter-modal').style.display = 'none'; }
+    </script>
+</body>
+</html>
